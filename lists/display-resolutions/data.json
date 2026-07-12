@@ -1,0 +1,11 @@
+[
+  { "label": "720p (HD)", "width": 1280, "height": 720 },
+  { "label": "WXGA", "width": 1280, "height": 800 },
+  { "label": "SXGA", "width": 1280, "height": 1024 },
+  { "label": "1080p (Full HD)", "width": 1920, "height": 1080 },
+  { "label": "WUXGA", "width": 1920, "height": 1200 },
+  { "label": "1440p (QHD)", "width": 2560, "height": 1440 },
+  { "label": "4K UHD", "width": 3840, "height": 2160 },
+  { "label": "8K UHD", "width": 7680, "height": 4320 },
+  { "label": "XGA", "width": 1024, "height": 768 }
+]
