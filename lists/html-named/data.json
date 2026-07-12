@@ -1,0 +1,702 @@
+[
+  {
+    "hex": "#FFC0CB",
+    "name": "Pink",
+    "cat": "Pinks"
+  },
+  {
+    "hex": "#FFB6C1",
+    "name": "LightPink",
+    "cat": "Pinks"
+  },
+  {
+    "hex": "#FF69B4",
+    "name": "HotPink",
+    "cat": "Pinks"
+  },
+  {
+    "hex": "#FF1493",
+    "name": "DeepPink",
+    "cat": "Pinks"
+  },
+  {
+    "hex": "#DB7093",
+    "name": "PaleVioletRed",
+    "cat": "Pinks"
+  },
+  {
+    "hex": "#C71585",
+    "name": "MediumVioletRed",
+    "cat": "Pinks"
+  },
+  {
+    "hex": "#FFA07A",
+    "name": "LightSalmon",
+    "cat": "Reds"
+  },
+  {
+    "hex": "#FA8072",
+    "name": "Salmon",
+    "cat": "Reds"
+  },
+  {
+    "hex": "#E9967A",
+    "name": "DarkSalmon",
+    "cat": "Reds"
+  },
+  {
+    "hex": "#F08080",
+    "name": "LightCoral",
+    "cat": "Reds"
+  },
+  {
+    "hex": "#CD5C5C",
+    "name": "IndianRed",
+    "cat": "Reds"
+  },
+  {
+    "hex": "#DC143C",
+    "name": "Crimson",
+    "cat": "Reds"
+  },
+  {
+    "hex": "#B22222",
+    "name": "Firebrick",
+    "cat": "Reds"
+  },
+  {
+    "hex": "#8B0000",
+    "name": "DarkRed",
+    "cat": "Reds"
+  },
+  {
+    "hex": "#FF0000",
+    "name": "Red",
+    "cat": "Reds"
+  },
+  {
+    "hex": "#FF4500",
+    "name": "OrangeRed",
+    "cat": "Oranges"
+  },
+  {
+    "hex": "#FF6347",
+    "name": "Tomato",
+    "cat": "Oranges"
+  },
+  {
+    "hex": "#FF7F50",
+    "name": "Coral",
+    "cat": "Oranges"
+  },
+  {
+    "hex": "#FF8C00",
+    "name": "DarkOrange",
+    "cat": "Oranges"
+  },
+  {
+    "hex": "#FFA500",
+    "name": "Orange",
+    "cat": "Oranges"
+  },
+  {
+    "hex": "#FFFF00",
+    "name": "Yellow",
+    "cat": "Yellows"
+  },
+  {
+    "hex": "#FFFFE0",
+    "name": "LightYellow",
+    "cat": "Yellows"
+  },
+  {
+    "hex": "#FFFACD",
+    "name": "LemonChiffon",
+    "cat": "Yellows"
+  },
+  {
+    "hex": "#FAFAD2",
+    "name": "LightGoldenrodYellow",
+    "cat": "Yellows"
+  },
+  {
+    "hex": "#FFEFD5",
+    "name": "PapayaWhip",
+    "cat": "Yellows"
+  },
+  {
+    "hex": "#FFE4B5",
+    "name": "Moccasin",
+    "cat": "Yellows"
+  },
+  {
+    "hex": "#FFDAB9",
+    "name": "PeachPuff",
+    "cat": "Yellows"
+  },
+  {
+    "hex": "#EEE8AA",
+    "name": "PaleGoldenrod",
+    "cat": "Yellows"
+  },
+  {
+    "hex": "#F0E68C",
+    "name": "Khaki",
+    "cat": "Yellows"
+  },
+  {
+    "hex": "#BDB76B",
+    "name": "DarkKhaki",
+    "cat": "Yellows"
+  },
+  {
+    "hex": "#FFD700",
+    "name": "Gold",
+    "cat": "Yellows"
+  },
+  {
+    "hex": "#FFF8DC",
+    "name": "Cornsilk",
+    "cat": "Browns"
+  },
+  {
+    "hex": "#FFEBCD",
+    "name": "BlanchedAlmond",
+    "cat": "Browns"
+  },
+  {
+    "hex": "#FFE4C4",
+    "name": "Bisque",
+    "cat": "Browns"
+  },
+  {
+    "hex": "#FFDEAD",
+    "name": "NavajoWhite",
+    "cat": "Browns"
+  },
+  {
+    "hex": "#F5DEB3",
+    "name": "Wheat",
+    "cat": "Browns"
+  },
+  {
+    "hex": "#DEB887",
+    "name": "Burlywood",
+    "cat": "Browns"
+  },
+  {
+    "hex": "#D2B48C",
+    "name": "Tan",
+    "cat": "Browns"
+  },
+  {
+    "hex": "#BC8F8F",
+    "name": "RosyBrown",
+    "cat": "Browns"
+  },
+  {
+    "hex": "#F4A460",
+    "name": "SandyBrown",
+    "cat": "Browns"
+  },
+  {
+    "hex": "#DAA520",
+    "name": "Goldenrod",
+    "cat": "Browns"
+  },
+  {
+    "hex": "#B8860B",
+    "name": "DarkGoldenrod",
+    "cat": "Browns"
+  },
+  {
+    "hex": "#CD853F",
+    "name": "Peru",
+    "cat": "Browns"
+  },
+  {
+    "hex": "#D2691E",
+    "name": "Chocolate",
+    "cat": "Browns"
+  },
+  {
+    "hex": "#8B4513",
+    "name": "SaddleBrown",
+    "cat": "Browns"
+  },
+  {
+    "hex": "#A0522D",
+    "name": "Sienna",
+    "cat": "Browns"
+  },
+  {
+    "hex": "#A52A2A",
+    "name": "Brown",
+    "cat": "Browns"
+  },
+  {
+    "hex": "#800000",
+    "name": "Maroon",
+    "cat": "Browns"
+  },
+  {
+    "hex": "#556B2F",
+    "name": "DarkOliveGreen",
+    "cat": "Greens"
+  },
+  {
+    "hex": "#808000",
+    "name": "Olive",
+    "cat": "Greens"
+  },
+  {
+    "hex": "#6B8E23",
+    "name": "OliveDrab",
+    "cat": "Greens"
+  },
+  {
+    "hex": "#9ACD32",
+    "name": "YellowGreen",
+    "cat": "Greens"
+  },
+  {
+    "hex": "#32CD32",
+    "name": "LimeGreen",
+    "cat": "Greens"
+  },
+  {
+    "hex": "#00FF00",
+    "name": "Lime",
+    "cat": "Greens"
+  },
+  {
+    "hex": "#7CFC00",
+    "name": "LawnGreen",
+    "cat": "Greens"
+  },
+  {
+    "hex": "#7FFF00",
+    "name": "Chartreuse",
+    "cat": "Greens"
+  },
+  {
+    "hex": "#ADFF2F",
+    "name": "GreenYellow",
+    "cat": "Greens"
+  },
+  {
+    "hex": "#00FF7F",
+    "name": "SpringGreen",
+    "cat": "Greens"
+  },
+  {
+    "hex": "#00FA9A",
+    "name": "MediumSpringGreen",
+    "cat": "Greens"
+  },
+  {
+    "hex": "#90EE90",
+    "name": "LightGreen",
+    "cat": "Greens"
+  },
+  {
+    "hex": "#98FB98",
+    "name": "PaleGreen",
+    "cat": "Greens"
+  },
+  {
+    "hex": "#8FBC8F",
+    "name": "DarkSeaGreen",
+    "cat": "Greens"
+  },
+  {
+    "hex": "#66CDAA",
+    "name": "MediumAquamarine",
+    "cat": "Greens"
+  },
+  {
+    "hex": "#3CB371",
+    "name": "MediumSeaGreen",
+    "cat": "Greens"
+  },
+  {
+    "hex": "#2E8B57",
+    "name": "SeaGreen",
+    "cat": "Greens"
+  },
+  {
+    "hex": "#228B22",
+    "name": "ForestGreen",
+    "cat": "Greens"
+  },
+  {
+    "hex": "#008000",
+    "name": "Green",
+    "cat": "Greens"
+  },
+  {
+    "hex": "#006400",
+    "name": "DarkGreen",
+    "cat": "Greens"
+  },
+  {
+    "hex": "#00FFFF",
+    "name": "Aqua",
+    "cat": "Cyans"
+  },
+  {
+    "hex": "#00FFFF",
+    "name": "Cyan",
+    "cat": "Cyans"
+  },
+  {
+    "hex": "#E0FFFF",
+    "name": "LightCyan",
+    "cat": "Cyans"
+  },
+  {
+    "hex": "#AFEEEE",
+    "name": "PaleTurquoise",
+    "cat": "Cyans"
+  },
+  {
+    "hex": "#7FFFD4",
+    "name": "Aquamarine",
+    "cat": "Cyans"
+  },
+  {
+    "hex": "#40E0D0",
+    "name": "Turquoise",
+    "cat": "Cyans"
+  },
+  {
+    "hex": "#48D1CC",
+    "name": "MediumTurquoise",
+    "cat": "Cyans"
+  },
+  {
+    "hex": "#00CED1",
+    "name": "DarkTurquoise",
+    "cat": "Cyans"
+  },
+  {
+    "hex": "#20B2AA",
+    "name": "LightSeaGreen",
+    "cat": "Cyans"
+  },
+  {
+    "hex": "#5F9EA0",
+    "name": "CadetBlue",
+    "cat": "Cyans"
+  },
+  {
+    "hex": "#008B8B",
+    "name": "DarkCyan",
+    "cat": "Cyans"
+  },
+  {
+    "hex": "#008080",
+    "name": "Teal",
+    "cat": "Cyans"
+  },
+  {
+    "hex": "#B0C4DE",
+    "name": "LightSteelBlue",
+    "cat": "Blues"
+  },
+  {
+    "hex": "#B0E0E6",
+    "name": "PowderBlue",
+    "cat": "Blues"
+  },
+  {
+    "hex": "#ADD8E6",
+    "name": "LightBlue",
+    "cat": "Blues"
+  },
+  {
+    "hex": "#87CEEB",
+    "name": "SkyBlue",
+    "cat": "Blues"
+  },
+  {
+    "hex": "#87CEFA",
+    "name": "LightSkyBlue",
+    "cat": "Blues"
+  },
+  {
+    "hex": "#00BFFF",
+    "name": "DeepSkyBlue",
+    "cat": "Blues"
+  },
+  {
+    "hex": "#1E90FF",
+    "name": "DodgerBlue",
+    "cat": "Blues"
+  },
+  {
+    "hex": "#6495ED",
+    "name": "CornflowerBlue",
+    "cat": "Blues"
+  },
+  {
+    "hex": "#4682B4",
+    "name": "SteelBlue",
+    "cat": "Blues"
+  },
+  {
+    "hex": "#4169E1",
+    "name": "RoyalBlue",
+    "cat": "Blues"
+  },
+  {
+    "hex": "#0000FF",
+    "name": "Blue",
+    "cat": "Blues"
+  },
+  {
+    "hex": "#0000CD",
+    "name": "MediumBlue",
+    "cat": "Blues"
+  },
+  {
+    "hex": "#00008B",
+    "name": "DarkBlue",
+    "cat": "Blues"
+  },
+  {
+    "hex": "#000080",
+    "name": "Navy",
+    "cat": "Blues"
+  },
+  {
+    "hex": "#191970",
+    "name": "MidnightBlue",
+    "cat": "Blues"
+  },
+  {
+    "hex": "#E6E6FA",
+    "name": "Lavender",
+    "cat": "Purples"
+  },
+  {
+    "hex": "#D8BFD8",
+    "name": "Thistle",
+    "cat": "Purples"
+  },
+  {
+    "hex": "#DDA0DD",
+    "name": "Plum",
+    "cat": "Purples"
+  },
+  {
+    "hex": "#EE82EE",
+    "name": "Violet",
+    "cat": "Purples"
+  },
+  {
+    "hex": "#DA70D6",
+    "name": "Orchid",
+    "cat": "Purples"
+  },
+  {
+    "hex": "#FF00FF",
+    "name": "Fuchsia",
+    "cat": "Purples"
+  },
+  {
+    "hex": "#FF00FF",
+    "name": "Magenta",
+    "cat": "Purples"
+  },
+  {
+    "hex": "#BA55D3",
+    "name": "MediumOrchid",
+    "cat": "Purples"
+  },
+  {
+    "hex": "#9370DB",
+    "name": "MediumPurple",
+    "cat": "Purples"
+  },
+  {
+    "hex": "#8A2BE2",
+    "name": "BlueViolet",
+    "cat": "Purples"
+  },
+  {
+    "hex": "#9400D3",
+    "name": "DarkViolet",
+    "cat": "Purples"
+  },
+  {
+    "hex": "#9932CC",
+    "name": "DarkOrchid",
+    "cat": "Purples"
+  },
+  {
+    "hex": "#8B008B",
+    "name": "DarkMagenta",
+    "cat": "Purples"
+  },
+  {
+    "hex": "#800080",
+    "name": "Purple",
+    "cat": "Purples"
+  },
+  {
+    "hex": "#4B0082",
+    "name": "Indigo",
+    "cat": "Purples"
+  },
+  {
+    "hex": "#483D8B",
+    "name": "DarkSlateBlue",
+    "cat": "Purples"
+  },
+  {
+    "hex": "#6A5ACD",
+    "name": "SlateBlue",
+    "cat": "Purples"
+  },
+  {
+    "hex": "#7B68EE",
+    "name": "MediumSlateBlue",
+    "cat": "Purples"
+  },
+  {
+    "hex": "#FFFFFF",
+    "name": "White",
+    "cat": "Whites"
+  },
+  {
+    "hex": "#FFFAFA",
+    "name": "Snow",
+    "cat": "Whites"
+  },
+  {
+    "hex": "#F0FFF0",
+    "name": "Honeydew",
+    "cat": "Whites"
+  },
+  {
+    "hex": "#F5FFFA",
+    "name": "MintCream",
+    "cat": "Whites"
+  },
+  {
+    "hex": "#F0FFFF",
+    "name": "Azure",
+    "cat": "Whites"
+  },
+  {
+    "hex": "#F0F8FF",
+    "name": "AliceBlue",
+    "cat": "Whites"
+  },
+  {
+    "hex": "#F8F8FF",
+    "name": "GhostWhite",
+    "cat": "Whites"
+  },
+  {
+    "hex": "#F5F5F5",
+    "name": "WhiteSmoke",
+    "cat": "Whites"
+  },
+  {
+    "hex": "#FFF5EE",
+    "name": "Seashell",
+    "cat": "Whites"
+  },
+  {
+    "hex": "#F5F5DC",
+    "name": "Beige",
+    "cat": "Whites"
+  },
+  {
+    "hex": "#FDF5E6",
+    "name": "OldLace",
+    "cat": "Whites"
+  },
+  {
+    "hex": "#FFFAF0",
+    "name": "FloralWhite",
+    "cat": "Whites"
+  },
+  {
+    "hex": "#FFFFF0",
+    "name": "Ivory",
+    "cat": "Whites"
+  },
+  {
+    "hex": "#FAEBD7",
+    "name": "AntiqueWhite",
+    "cat": "Whites"
+  },
+  {
+    "hex": "#FAF0E6",
+    "name": "Linen",
+    "cat": "Whites"
+  },
+  {
+    "hex": "#FFF0F5",
+    "name": "LavenderBlush",
+    "cat": "Whites"
+  },
+  {
+    "hex": "#FFE4E1",
+    "name": "MistyRose",
+    "cat": "Whites"
+  },
+  {
+    "hex": "#DCDCDC",
+    "name": "Gainsboro",
+    "cat": "Blacks"
+  },
+  {
+    "hex": "#D3D3D3",
+    "name": "LightGray",
+    "cat": "Blacks"
+  },
+  {
+    "hex": "#C0C0C0",
+    "name": "Silver",
+    "cat": "Blacks"
+  },
+  {
+    "hex": "#A9A9A9",
+    "name": "DarkGray",
+    "cat": "Blacks"
+  },
+  {
+    "hex": "#808080",
+    "name": "Gray",
+    "cat": "Blacks"
+  },
+  {
+    "hex": "#696969",
+    "name": "DimGray",
+    "cat": "Blacks"
+  },
+  {
+    "hex": "#778899",
+    "name": "LightSlateGray",
+    "cat": "Blacks"
+  },
+  {
+    "hex": "#708090",
+    "name": "SlateGray",
+    "cat": "Blacks"
+  },
+  {
+    "hex": "#2F4F4F",
+    "name": "DarkSlateGray",
+    "cat": "Blacks"
+  },
+  {
+    "hex": "#000000",
+    "name": "Black",
+    "cat": "Blacks"
+  }
+]
