@@ -1,0 +1,48 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Bash(git fetch*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git switch *)",
+      "Bash(git branch*)",
+      "Bash(git worktree *)",
+      "Bash(git merge *)",
+      "Bash(git rebase main*)",
+      "Bash(git rev-parse*)",
+      "Bash(git tag *)",
+      "Bash(ls *)",
+      "Bash(wc *)",
+      "Bash(grep *)",
+      "Bash(rg *)"
+    ],
+    "deny": [
+      "Bash(git push*)",
+      "Bash(git reset --hard*)",
+      "Bash(git branch -D*)",
+      "Bash(git clean*)",
+      "Bash(git rebase -i*)",
+      "Bash(git tag -d*)",
+      "Bash(git tag --delete*)",
+      "Bash(git tag -f*)",
+      "Bash(git tag --force*)",
+      "Bash(npx wrangler deploy*)",
+      "Bash(wrangler deploy*)",
+      "Bash(npm run deploy*)",
+      "Bash(npx wrangler rollback*)",
+      "Bash(wrangler rollback*)",
+      "Bash(gh workflow run*)",
+      "Bash(gh release*)",
+      "Bash(dnf*)",
+      "Bash(rpm-ostree*)",
+      "Bash(sudo*)",
+      "Bash(rm -rf*)",
+      "Bash(npm install -g*)",
+      "Bash(npm publish*)"
+    ]
+  }
+}
