@@ -12,9 +12,10 @@
       "Bash(git branch -d *)",
       "Bash(git branch --show-current*)",
       "Bash(git branch --list*)",
-      "Bash(git branch -r*)",
+      "Bash(git branch -r)",
       "Bash(git branch --merged*)",
-      "Bash(git branch -v*)",
+      "Bash(git branch -v)",
+      "Bash(git branch -vv)",
       "Bash(git worktree add *)",
       "Bash(git worktree list*)",
       "Bash(git worktree remove *)",
@@ -87,7 +88,17 @@
       "Bash(npx wrangler versions deploy*)",
       "Bash(wrangler versions deploy*)",
       "Bash(npx wrangler secret*)",
-      "Bash(wrangler secret*)"
+      "Bash(wrangler secret*)",
+      "Bash(git branch * -D*)",
+      "Bash(git branch * -f*)",
+      "Bash(git branch * --force*)",
+      "Bash(git branch * -M*)",
+      "Bash(git branch * -C*)",
+      "Bash(git branch -vD*)",
+      "Bash(git branch -vf*)",
+      "Bash(git switch * -C*)",
+      "Bash(git worktree add -B*)",
+      "Bash(git worktree add * -B *)"
     ]
   }
 }
