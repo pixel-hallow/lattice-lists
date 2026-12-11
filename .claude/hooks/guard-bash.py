@@ -20,7 +20,7 @@ import re
 import shlex
 import sys
 
-PUSH_PLAN = "add it to a push-plan script in /var/home/admin/lattice-backups/ instead"
+PUSH_PLAN = "add it to a push-plan script in ~/lattice-backups/ instead"
 RELEASE = "deploys go through a release (the release skill)"
 MAX_DEPTH = 8
 PH = "__guard_subst__"  # stands in for a $( ) or backtick substitution

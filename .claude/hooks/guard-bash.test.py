@@ -195,7 +195,7 @@ ROWS = [
     ("bash -x docs/agents/gate.sh", A),
     ("git reset --soft HEAD", A),
     ('echo "$\'x\' is literal here"', A),
-    ("bash docs/agents/gate.sh /var/home/admin/Code/pixel-hallow/lattice-wt/guard", A),
+    ("bash docs/agents/gate.sh ../lattice-wt/guard", A),
     ("python3 .claude/hooks/guard-bash.test.py", A),
     ("unset npm_config_prefix && export PATH=$HOME/x:$PATH && npm test", A),
     ("npm ci && npm run typecheck && npm test", A),
