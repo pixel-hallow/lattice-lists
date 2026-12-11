@@ -37,68 +37,26 @@
     ],
     "deny": [
       "Bash(git push*)",
-      "Bash(git reset --hard*)",
-      "Bash(git branch -D*)",
-      "Bash(git clean*)",
-      "Bash(git rebase -i*)",
-      "Bash(git tag -d*)",
-      "Bash(git tag --delete*)",
-      "Bash(git tag -f*)",
-      "Bash(git tag --force*)",
-      "Bash(npx wrangler deploy*)",
-      "Bash(wrangler deploy*)",
-      "Bash(npm run deploy*)",
-      "Bash(npx wrangler rollback*)",
-      "Bash(wrangler rollback*)",
-      "Bash(gh workflow run*)",
-      "Bash(gh release*)",
-      "Bash(dnf*)",
-      "Bash(rpm-ostree*)",
-      "Bash(sudo*)",
-      "Bash(rm -rf*)",
-      "Bash(npm install -g*)",
-      "Bash(npm publish*)",
-      "Bash(git branch -f*)",
-      "Bash(git branch --force*)",
-      "Bash(git branch -M*)",
-      "Bash(git branch -C*)",
-      "Bash(git branch --delete --force*)",
-      "Bash(git branch -df*)",
-      "Bash(git branch -fd*)",
-      "Bash(git branch -d -f*)",
-      "Bash(git branch -d --force*)",
-      "Bash(git worktree remove -f*)",
-      "Bash(git worktree remove --force*)",
-      "Bash(git worktree remove * -f*)",
-      "Bash(git worktree remove * --force*)",
-      "Bash(git switch -f*)",
-      "Bash(git switch --force*)",
-      "Bash(git switch -C*)",
-      "Bash(git switch --discard-changes*)",
-      "Bash(git switch * --discard-changes*)",
-      "Bash(git switch * -f*)",
-      "Bash(git switch * --force*)",
-      "Bash(git tag * -f*)",
-      "Bash(git tag * --force*)",
-      "Bash(git tag * -d*)",
       "Bash(git -C * push*)",
-      "Bash(npm * run deploy*)",
-      "Bash(npx wrangler@* deploy*)",
-      "Bash(npx * wrangler deploy*)",
-      "Bash(npx wrangler versions deploy*)",
-      "Bash(wrangler versions deploy*)",
-      "Bash(npx wrangler secret*)",
-      "Bash(wrangler secret*)",
-      "Bash(git branch * -D*)",
-      "Bash(git branch * -f*)",
-      "Bash(git branch * --force*)",
-      "Bash(git branch * -M*)",
-      "Bash(git branch * -C*)",
-      "Bash(git branch -vD*)",
-      "Bash(git branch -vf*)",
-      "Bash(git switch * -C*)",
-      "Bash(git worktree add -B*)",
-      "Bash(git worktree add * -B *)"
+      "Bash(git reset --hard*)",
+      "Bash(rm -rf*)",
+      "Bash(sudo*)",
+      "Bash(dnf*)",
+      "Bash(wrangler deploy*)",
+      "Bash(npx wrangler deploy*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-bash.py\""
+          }
+        ]
+      }
     ]
   }
 }
