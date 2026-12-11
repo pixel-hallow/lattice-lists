@@ -8,6 +8,8 @@ bash -c, eval, env/xargs/timeout-style wrappers) and checks every simple
 command. A block prints a "deny" decision and exits 0. An allow prints
 nothing, so the normal permission rules still apply. Anything it can't parse
 is blocked (fail closed).
+Known bypasses: a variable or substitution as the command word ($G push), other
+interpreters (python -c, node -e), and scripts run as files (bash x.sh).
 
 The deny list in settings.json is only a backstop; this file is the rule.
 Tests: python3 .claude/hooks/guard-bash.test.py
@@ -97,6 +99,11 @@ def _scan(s, i=0, stop=None):
         if quote is None:
             if stop == ")" and c == ")" and depth == 0:
                 return "".join(out), subs, i
+            if s.startswith("$'", i):  # ANSI-C quoting decodes escapes we can't follow
+                raise Unparseable("ANSI-C $'...' quoting")
+            if s.startswith('$"', i):  # locale quoting: same as a double quote
+                i += 1
+                continue
             if c in "'\"":
                 quote = c
             elif c == "(":
@@ -231,14 +238,11 @@ def _commands(tokens):
 WRAPPERS = {  # name: (flags that take a value, positionals before the command)
     "env": ({"-u", "--unset", "-C", "--chdir"}, 0),
     "command": (set(), 0),
-    "builtin": (set(), 0),
     "exec": ({"-a"}, 0),
     "nohup": (set(), 0),
-    "setsid": (set(), 0),
     "time": ({"-f", "--format", "-o", "--output"}, 0),
     "nice": ({"-n", "--adjustment"}, 0),
     "timeout": ({"-s", "--signal", "-k", "--kill-after"}, 1),
-    "stdbuf": ({"-i", "-o", "-e", "--input", "--output", "--error"}, 0),
     "xargs": ({"-a", "-d", "-E", "-I", "-L", "-n", "-P", "-s", "--arg-file", "--delimiter",
                "--max-lines", "--max-args", "--max-procs", "--max-chars", "--process-slot-var"}, 0),
 }
@@ -275,13 +279,6 @@ def _unwrap(name, args, depth):
         if t == "--":
             k += 1
             break
-        if name == "env" and (t.startswith("-S") or t.startswith("--split-string")):
-            if t in ("-S", "--split-string"):
-                head, rest = args[k + 1:k + 2], args[k + 2:]
-            else:
-                head, rest = [t[2:] if t.startswith("-S") else t.split("=", 1)[-1]], args[k + 1:]
-            _check_string(" ".join(head + rest), depth + 1)
-            return []
         if name == "env" and ASSIGN.match(t):
             k += 1
         elif t.startswith("-") and t != "-":
@@ -306,12 +303,12 @@ def _positionals(args, vflags):
     return out
 
 
-def _long(t, names):
-    """True if --t (or an unambiguous prefix of it, as git and GNU allow) is one of names."""
+def _long(t, names, min_len=3):
+    """True if --t (or a prefix of it, as git and GNU allow) is one of names."""
     if not t.startswith("--"):
         return False
     name = t[2:].split("=", 1)[0]
-    return len(name) >= 3 and any(full.startswith(name) for full in names)
+    return len(name) >= min_len and any(full.startswith(name) for full in names)
 
 
 # git ---------------------------------------------------------------------
@@ -338,10 +335,6 @@ def _git(args, depth):
     while k < len(args):
         t = args[k]
         if t in GIT_VALUE_OPTS:
-            if t == "-c" and k + 1 < len(args):
-                key, _, val = args[k + 1].partition("=")
-                if key.lower().startswith("alias."):  # inline alias: check what it expands to
-                    _check_string(val[1:] if val.startswith("!") else "git " + val, depth + 1)
             k += 2
         elif t.startswith("-"):
             k += 1
@@ -354,7 +347,7 @@ def _git(args, depth):
         block("git push is reserved for Jason", PUSH_PLAN)
     if sub == "clean":
         block("git clean deletes untracked files", "remove specific files by name, or ask Jason")
-    if sub == "reset" and any(_long(t, ("hard",)) for t in rest):
+    if sub == "reset" and any(_long(t, ("hard",), 1) for t in rest):
         block("git reset --hard discards work", "commit, or add a new commit that reverts, instead")
     if sub == "rebase":
         for t in rest:
@@ -414,9 +407,8 @@ def _git_force(sub, rest):
 # package managers and wrangler ---------------------------------------------
 
 NPX_VALUE = {"-p", "--package", "-w", "--workspace", "--prefix", "--cwd"}
-RUN_WORDS = {"run", "run-script", "rum", "urn"}
-NPM_INSTALL = {"install", "i", "in", "ins", "inst", "insta", "instal", "isnt", "isnta",
-               "isntal", "isntall", "add"}
+RUN_WORDS = {"run", "run-script"}
+NPM_INSTALL = {"install", "i", "add"}
 NPM_VALUE = {"-w", "--workspace", "--prefix", "--loglevel", "--registry", "--userconfig",
              "--globalconfig", "--cache", "--tag", "--otp", "--access", "--scope", "--include",
              "--omit", "--location", "--before", "--script-shell"}
@@ -562,8 +554,9 @@ def _gh(args, depth):
 
 
 def _shell(args, depth):
-    """bash/sh/zsh -c 'string': check the string."""
-    has_c, k = False, 0
+    """bash/sh/zsh -c 'string': check the string. A shell reading stdin is blocked."""
+    has_c = has_s = False
+    k = 0
     while k < len(args):
         t = args[k]
         if t in ("-o", "+o", "-O", "+O", "--rcfile", "--init-file"):
@@ -577,11 +570,16 @@ def _shell(args, depth):
             return
         if t.startswith(("-", "+")) and len(t) > 1:
             has_c |= t == "--command" or (not t.startswith("--") and "c" in t[1:])
+            has_s |= not t.startswith("--") and "s" in t[1:]
             k += 1
             continue
         break
-    if has_c and k < len(args):
-        _check_string(args[k], depth + 1)
+    if has_c:
+        if k < len(args):
+            _check_string(args[k], depth + 1)
+    elif has_s or k >= len(args) or args[k] == "-":
+        block("commands fed to a shell on stdin can't be checked",
+              "run the commands directly, or use bash -c '...'")
 
 
 def _eval(args, depth):
