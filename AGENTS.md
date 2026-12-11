@@ -4,7 +4,7 @@ Static list data only (colors, display resolutions), served to the Lattice app b
 
 ## Read first
 - `README.md` and `CONTRIBUTING.md`: the list format and how to add a list.
-- `../lattice/docs/agents/standing-rules.md`. On GitHub it's under `pixel-hallow/lattice`.
+- `../lattice-daily/docs/agents/standing-rules.md`. On GitHub it's under `pixel-hallow/lattice`.
 
 ## Rules for this repo
 - **License first:** add only data whose license is confirmed open (MIT, CC0 and similar). Proprietary or trademarked sets such as Pantone stay out.
