@@ -87,6 +87,7 @@ def _scan(s, i=0, stop=None):
     out, subs, pending = [], [], []
     quote, depth, n = None, 0, len(s)
     arith = None  # paren depth where a (( )) arithmetic command opened: << there is a shift
+    shifted = False  # a << was read as a shift in the open (( region
     while i < n:
         c = s[i]
         if quote == "'":
@@ -120,8 +121,11 @@ def _scan(s, i=0, stop=None):
                 depth += 1
             elif c == ")":
                 depth -= 1
-                if arith is not None and depth <= arith:
-                    arith = None
+                # (( is arithmetic only if it closes with )), as in bash; else it was two subshells
+                if arith is not None and (depth <= arith or (depth == arith + 1 and not s.startswith(")", i + 1))):
+                    if depth > arith and shifted:
+                        raise Unparseable("<< inside a (( that is not arithmetic")
+                    arith, shifted = None, False
             elif c == "#" and (i == 0 or s[i - 1] in " \t\n;&|()<>`"):
                 j = s.find("\n", i)
                 i = n if j < 0 else j
@@ -130,7 +134,12 @@ def _scan(s, i=0, stop=None):
                 out.append(" ; ")
                 i = _heredoc_bodies(s, i + 1, pending, subs)
                 continue
-            elif s.startswith("<<", i) and not s.startswith("<<<", i) and arith is None:
+            elif s.startswith("<<", i) and arith is not None:
+                shifted = True
+                out.append("<<")
+                i += 2
+                continue
+            elif s.startswith("<<", i) and not s.startswith("<<<", i):
                 out.append(" ")
                 i = _heredoc_op(s, i + 2, pending)
                 continue
@@ -155,6 +164,8 @@ def _scan(s, i=0, stop=None):
         i += 1
     if quote:
         raise Unparseable("unbalanced quote")
+    if shifted:
+        raise Unparseable("unclosed ((")
     if stop:
         raise Unparseable(f"unclosed {'$(' if stop == ')' else 'backtick'}")
     return "".join(out), subs, i

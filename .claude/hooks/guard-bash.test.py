@@ -64,6 +64,10 @@ ROWS = [
     ('python3 - <<EOF\nprint("$(git push)")\nEOF', B),
     (EARLY_DELIM, B),
     ("(( x = 1 << 2 ))\ngit push", B),
+    ("((echo hi); cat <<'E'\n'\nE\ngit push #'\n)", B),
+    ("((echo hi); cat <<'E'\n'\nE\nsudo ls #'\n)", B),
+    ("((cat <<'E'\n'\nE\n); git push #'\n)", B),
+    ("(( 1 << 2\ngit push #'", B),
     ("zsh -", B),
     ("dash", B),
     ("echo $(git push)", B),
@@ -244,6 +248,7 @@ ROWS = [
     ("x=$(python3 - <<'EOF'\nprint(\")\")\nEOF\n)", A),
     ("node - <<'EOF'\nconsole.log(`a ${b}`)\nEOF", A),
     ("(( x = 1 << 2 ))\necho $x", A),
+    ("(( (1 << 2) + 1 ))\necho ok", A),
     ("echo $((1 + 2))", A),
 ]
 
