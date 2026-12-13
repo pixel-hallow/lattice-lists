@@ -26,6 +26,7 @@ MAX_DEPTH = 8
 PH = "__guard_subst__"  # stands in for a $( ) or backtick substitution
 ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\+?=")
 PUNCT = set("();<>|&")
+HEREDOC = re.compile(r"<<(?!<)")
 RESERVED = {"{", "}", "!", "if", "then", "else", "elif", "fi", "do", "done", "while", "until"}
 
 
@@ -49,7 +50,13 @@ def check(command):
         return f"guard-bash: {b}"
     except (Unparseable, RecursionError) as e:
         why = str(e) or "nested too deep"
-        return f"guard-bash: could not parse the command ({why}), so it is blocked. Fix the quoting or split it into simpler commands."
+        hint = ""
+        if HEREDOC.search(command):
+            hint = (" In a heredoc, as in bash: the body ends at the first line equal to the delimiter"
+                    " and the lines after it are shell, so pick a delimiter no body line equals;"
+                    " $( ) and backticks in the body run unless the delimiter is quoted (<<'EOF').")
+        return (f"guard-bash: could not parse the command ({why}), so it is blocked."
+                f" Fix the quoting or split it into simpler commands.{hint}")
     return None
 
 
@@ -79,6 +86,7 @@ def _scan(s, i=0, stop=None):
     each substitution (including those in unquoted heredoc bodies)."""
     out, subs, pending = [], [], []
     quote, depth, n = None, 0, len(s)
+    arith = None  # paren depth where a (( )) arithmetic command opened: << there is a shift
     while i < n:
         c = s[i]
         if quote == "'":
@@ -107,9 +115,13 @@ def _scan(s, i=0, stop=None):
             if c in "'\"":
                 quote = c
             elif c == "(":
+                if arith is None and s.startswith("((", i):
+                    arith = depth
                 depth += 1
             elif c == ")":
                 depth -= 1
+                if arith is not None and depth <= arith:
+                    arith = None
             elif c == "#" and (i == 0 or s[i - 1] in " \t\n;&|()<>`"):
                 j = s.find("\n", i)
                 i = n if j < 0 else j
@@ -118,7 +130,7 @@ def _scan(s, i=0, stop=None):
                 out.append(" ; ")
                 i = _heredoc_bodies(s, i + 1, pending, subs)
                 continue
-            elif s.startswith("<<", i) and not s.startswith("<<<", i):
+            elif s.startswith("<<", i) and not s.startswith("<<<", i) and arith is None:
                 out.append(" ")
                 i = _heredoc_op(s, i + 2, pending)
                 continue
@@ -554,8 +566,10 @@ def _gh(args, depth):
 
 
 def _shell(args, depth):
-    """bash/sh/zsh -c 'string': check the string. A shell reading stdin is blocked."""
-    has_c = has_s = False
+    """bash/sh/zsh -c 'string': check the string. A shell reading stdin is blocked,
+    unless --version or --help makes it exit before it reads any command
+    (`bash --version | head` is a producer on the left of a pipe, not a shell fed by one)."""
+    has_c = has_s = exits = False
     k = 0
     while k < len(args):
         t = args[k]
@@ -569,6 +583,7 @@ def _shell(args, depth):
             _check_string(t.split("=", 1)[1], depth + 1)
             return
         if t.startswith(("-", "+")) and len(t) > 1:
+            exits |= t in ("--version", "--help")
             has_c |= t == "--command" or (not t.startswith("--") and "c" in t[1:])
             has_s |= not t.startswith("--") and "s" in t[1:]
             k += 1
@@ -577,6 +592,8 @@ def _shell(args, depth):
     if has_c:
         if k < len(args):
             _check_string(args[k], depth + 1)
+    elif exits and not has_s and k >= len(args):
+        return
     elif has_s or k >= len(args) or args[k] == "-":
         block("commands fed to a shell on stdin can't be checked",
               "run the commands directly, or use bash -c '...'")
