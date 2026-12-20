@@ -35,7 +35,73 @@ EOF
 )\""""
 
 ROWS = [
-    # git push
+    # git push: branch pushes to origin are allowed (owner ruling 2026-12-20); check() is static,
+    # the repo-level checks (tag names, config, origin URL) are in push_dynamic, tested below.
+    ("git push origin main", A),
+    ("git push -u origin wt/lane", A),
+    ("git push --set-upstream origin feat/x", A),
+    ("git push --set-up origin feat/x", A),
+    ("git push origin main feat/x", A),
+    ("git push origin -- main", A),
+    ("git push origin refs/heads/main", A),
+    ("git -C ../lattice-services push origin main", A),
+    ("cd ../lattice-lists && git push origin main", A),
+    ("/usr/bin/git push origin main", A),
+    ('bash -c "git push origin main"', A),
+    ("timeout 60 git push origin main", A),
+    # tags
+    ("git push --tags", B),
+    ("git push origin --tags", B),
+    ("git push --follow-tags origin main", B),
+    ("git push --follow origin main", B),
+    ("git push origin refs/tags/v1", B),
+    ("git push origin tag lattice@0.3.0", B),
+    ("git push origin lattice@0.3.0", B),
+    ("git push origin api-relay@0.2.3", B),
+    ('bash -c "git push --tags"', B),
+    ("sh -c 'git push origin main --follow-tags'", B),
+    ("eval git push origin refs/tags/x", B),
+    ("echo $(git push --tags)", B),
+    # force
+    ("git push -f origin main", B),
+    ("git push -uf origin main", B),
+    ("git push --force origin main", B),
+    ("git push --force-with-lease origin main", B),
+    ("git push --force-if-includes origin main", B),
+    ("git push origin +main", B),
+    ("/usr/bin/git push -f origin main", B),
+    ("bash -lc 'git push --force origin main'", B),
+    ("nohup git push --forc origin main", B),
+    # delete
+    ("git push -d origin old", B),
+    ("git push --delete origin old", B),
+    ("git push origin :old", B),
+    ("env FOO=1 git push origin :refs/tags/x", B),
+    # mirror / all / prune
+    ("git push --mirror origin", B),
+    ("git push --all origin", B),
+    ("git push --prune origin main", B),
+    ("git push --branches origin", B),
+    # remotes, refspecs, other flags, config and env
+    ("git push upstream main", B),
+    ("git push https://github.com/x/y main", B),
+    ("git push main", B),
+    ("git push origin", B),
+    ("git push origin HEAD:main", B),
+    ("git push origin main:release", B),
+    ("git push origin '$BRANCH'", B),
+    ("git push origin $(git branch --show-current)", B),
+    ("git push origin 'feat/*'", B),
+    ("git push -v origin main", B),
+    ("git push --dry-run origin main", B),
+    ("git push --repo=origin main", B),
+    ("git -c push.followTags=true push origin main", B),
+    ("git --config-env=push.followTags=X push origin main", B),
+    ("GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=push.followTags GIT_CONFIG_VALUE_0=true git push origin main", B),
+    ("export GIT_CONFIG_PARAMETERS=x; git push origin main", B),
+    ("echo --tags | xargs git push origin", B),
+    ("find . -name x -exec git push origin {} ;", B),
+    # bare and bypass-wrapped bare pushes still block (no remote/branch)
     ("git push", B),
     ("git -C x push", B),
     ("git push --dry-run origin main", B),
@@ -259,6 +325,62 @@ def e2e(payload):
     return r.returncode, r.stdout.strip()
 
 
+def dynamic_rows(failures):
+    """push_dynamic against a throwaway repo: tags, missing branches, config and origin URL."""
+    import shutil
+    import tempfile
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix="guard-push-"))
+    env = {k: v for k, v in __import__("os").environ.items() if not k.startswith("GIT_")}
+
+    def git(*a):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false",
+                        "-c", "core.hooksPath=/dev/null", "-C", str(repo), *a],
+                       check=True, capture_output=True, env=env)
+
+    repo = tmp / "repo"
+    n = 0
+    try:
+        repo.mkdir()
+        git("init", "-q", "-b", "main")
+        git("commit", "-q", "--allow-empty", "-m", "x")
+        git("branch", "feat")
+        git("tag", "stage-1")
+        git("remote", "add", "origin", "https://github.com/pixel-hallow/x.git")
+        rows = [  # (setup, command, cwd, None = allow / substring of the reason)
+            (None, "git push origin main", repo, None),
+            (None, "git push -u origin feat", repo, None),
+            (None, "git push origin stage-1", repo, "is a tag"),
+            (None, "git push origin nosuch", repo, "isn't a local branch"),
+            (None, "git push origin main", tmp, "inside a repo"),
+            (None, "git -C repo push origin main", tmp, None),
+            (None, "cd repo && git push origin main", tmp, None),
+            (None, "cd $D && git push origin main", tmp, "computed path"),
+            (("config", "push.followTags", "true"), "git push origin main", repo, "push.followTags"),
+            (("config", "--unset", "push.followTags"), "git push origin main", repo, None),
+            (("config", "remote.origin.push", "refs/tags/*"), "git push origin main", repo, "remote.origin.push"),
+            (("config", "--unset-all", "remote.origin.push"), "git push origin main", repo, None),
+            (("config", "remote.origin.mirror", "true"), "git push origin main", repo, "mirror"),
+            (("config", "--unset", "remote.origin.mirror"), "git push origin HEAD", repo, None),
+            (("remote", "set-url", "--push", "origin", "https://evil.test/x.git"), "git push origin main", repo,
+             "isn't a pixel-hallow"),
+            (("remote", "set-url", "--delete", "--push", "origin", "https://evil.test/x.git"),
+             "git push origin main", repo, None),
+            (("checkout", "-q", "--detach"), "git push origin HEAD", repo, "detached"),
+        ]
+        for setup, cmd, cwd, want in rows:
+            n += 1
+            if setup:
+                git(*setup)
+            reason = guard.check(cmd) or guard.push_dynamic(str(cwd))
+            if want is None and reason:
+                failures.append(f"repo-level allow: {cmd!r} in {cwd.name}: {reason}")
+            elif want is not None and (not reason or want not in reason):
+                failures.append(f"repo-level block: {cmd!r} in {cwd.name}: want {want!r}, got {reason!r}")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return n
+
+
 def main():
     failures = []
     for cmd, want in ROWS:
@@ -278,12 +400,12 @@ def main():
 
     # end to end: real PreToolUse JSON through the hook as a subprocess
     code, out = e2e({"hook_event_name": "PreToolUse", "tool_name": "Bash",
-                     "tool_input": {"command": "git -C x push origin main"}})
+                     "tool_input": {"command": "git -C x push --tags"}})
     try:
         hso = json.loads(out)["hookSpecificOutput"]
         ok = (code == 0 and hso["hookEventName"] == "PreToolUse"
               and hso["permissionDecision"] == "deny"
-              and "git push is reserved for Jason" in hso["permissionDecisionReason"])
+              and "git push of a tag is reserved for Jason" in hso["permissionDecisionReason"])
     except (ValueError, KeyError, TypeError):
         ok = False
     if not ok:
@@ -298,12 +420,15 @@ def main():
         if code != 0 or out:
             failures.append(f"e2e {name}: exit {code}, stdout {out!r}")
 
+    dyn = dynamic_rows(failures)
+
     blocked = sum(1 for _, w in ROWS if w == B)
     for f in failures:
         print("FAIL", f)
-    total = len(ROWS) + 5
+    total = len(ROWS) + 5 + dyn
     print(f"guard-bash: {total - len(failures)}/{total} passed "
-          f"({blocked} block rows, {len(ROWS) - blocked} allow rows, 2 reason checks, 3 end-to-end)")
+          f"({blocked} block rows, {len(ROWS) - blocked} allow rows, 2 reason checks, 3 end-to-end, "
+          f"{dyn} repo-level push checks)")
     return 1 if failures else 0
 
 

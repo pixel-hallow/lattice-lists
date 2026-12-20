@@ -8,19 +8,29 @@ bash -c, eval, env/xargs/timeout-style wrappers) and checks every simple
 command. A block prints a "deny" decision and exits 0. An allow prints
 nothing, so the normal permission rules still apply. Anything it can't parse
 is blocked (fail closed).
+git push (owner ruling 2026-12-20): only `git push [-u|--set-upstream] origin <branch>...`
+is allowed. Tags, force, delete, mirror/all/prune, other remotes, any other flag, -c/--config-env,
+GIT_* environment, refspecs with + or :, and args fed by xargs are blocked. At hook time the
+target repos are checked too: each name must be a local branch and not a tag (in the target repo
+and every sibling repo), and push.followTags, remote.origin.push/mirror and a non-pixel-hallow
+origin push URL block the push.
 Known bypasses: a variable or substitution as the command word ($G push), other
-interpreters (python -c, node -e), and scripts run as files (bash x.sh).
+interpreters (python -c, node -e), scripts run as files (bash x.sh), and git aliases.
 
 The deny list in settings.json is only a backstop; this file is the rule.
 Tests: python3 .claude/hooks/guard-bash.test.py
 Python 3.10+, stdlib only. Keep it byte-identical in all four repos.
 """
 import json
+import os
+import pathlib
 import re
 import shlex
+import subprocess
 import sys
 
 PUSH_PLAN = "add it to a push-plan script in ~/lattice-backups/ instead"
+BRANCH_PUSH = "push a branch as `git push origin <branch>` (optionally -u); tags and deploys go in a release plan for Jason"
 RELEASE = "deploys go through a release (the release skill)"
 MAX_DEPTH = 8
 PH = "__guard_subst__"  # stands in for a $( ) or backtick substitution
@@ -42,10 +52,19 @@ def block(rule, instead):
     raise Block(f"{rule}. {instead[0].upper()}{instead[1:]}.")
 
 
+_PUSHES = []  # (cd targets seen before it, -C dirs, branch names) for each allowed-so-far git push
+_CDS = []  # literal cd/pushd targets in command order; None = not a literal path
+
+
 def check(command):
-    """Return the deny reason for a command string, or None to allow."""
+    """Return the deny reason for a command string, or None to allow.
+    Static only; main() also runs push_dynamic() on the pushes this collects."""
+    _PUSHES.clear()
+    _CDS.clear()
     try:
         _check_string(command, 0)
+        if _PUSHES and re.search(r"\bGIT_[A-Za-z0-9_]*=", command):
+            block("git push with GIT_* environment variables set can change what is pushed", BRANCH_PUSH)
     except Block as b:
         return f"guard-bash: {b}"
     except (Unparseable, RecursionError) as e:
@@ -280,14 +299,18 @@ def _name(word):
 
 def _simple(argv, depth):
     argv = list(argv)
+    via_xargs = False
     while argv:
         w = argv[0]
         if w in RESERVED or ASSIGN.match(w):
             argv.pop(0)
         elif _name(w) in WRAPPERS:
+            via_xargs |= _name(w) == "xargs"
             argv = _unwrap(_name(w), argv[1:], depth)
         else:
             break
+    if via_xargs and argv and _name(argv[0]) == "git" and "push" in argv:
+        block("git push under xargs takes extra arguments from stdin, which can't be checked", BRANCH_PUSH)
     if argv:
         handler = HANDLERS.get(_name(argv[0]))
         if handler:
@@ -355,11 +378,16 @@ GIT_FORCE = {
 
 def _git(args, depth):
     k = 0
+    cdirs, cfg = [], False
     while k < len(args):
         t = args[k]
         if t in GIT_VALUE_OPTS:
+            if t == "-C" and k + 1 < len(args):
+                cdirs.append(args[k + 1])
+            cfg |= t in ("-c", "--config-env", "--namespace")
             k += 2
         elif t.startswith("-"):
+            cfg |= t.startswith(("--config-env=", "--namespace=")) or (t.startswith("-c") and not t.startswith("--"))
             k += 1
         else:
             break
@@ -367,7 +395,7 @@ def _git(args, depth):
         return
     sub, rest = args[k], args[k + 1:]
     if sub == "push":
-        block("git push is reserved for Jason", PUSH_PLAN)
+        _git_push(rest, cdirs, cfg)
     if sub == "clean":
         block("git clean deletes untracked files", "remove specific files by name, or ask Jason")
     if sub == "reset" and any(_long(t, ("hard",), 1) for t in rest):
@@ -381,6 +409,151 @@ def _git(args, depth):
                       "use a plain rebase onto main, or new commits")
     if sub in GIT_FORCE:
         _git_force(sub, rest)
+
+
+RELEASE_TAG = re.compile(r"^[A-Za-z0-9._-]+@\d")  # lattice@0.3.0, api-relay@0.2.2, site@0.1.0
+LITERAL_REF = re.compile(r"^[A-Za-z0-9._/@-]+$")
+PUSH_TAG = "git push of a tag is reserved for Jason"
+PUSH_FORCE = "git push --force (or a +refspec) rewrites published history"
+PUSH_DELETE = "git push --delete (or :ref) deletes a remote branch or tag"
+PUSH_MIRROR = "git push --mirror/--all/--prune pushes or deletes many refs at once"
+
+
+def _git_push(rest, cdirs, cfg):
+    """Allow only `git push [-u|--set-upstream] origin <branch>...` (owner ruling 2026-12-20)."""
+    if cfg:
+        block("git push with -c, --config-env or --namespace can change what is pushed", BRANCH_PUSH)
+    pos, opts = [], True
+    for t in rest:
+        if opts and t == "--":
+            opts = False
+        elif opts and t.startswith("-") and t != "-":
+            _push_flag(t)
+        else:
+            pos.append(t)
+    if not pos:
+        block("git push needs an explicit remote and branch", BRANCH_PUSH)
+    if pos[0] != "origin":
+        block(f"git push to a remote other than origin ({pos[0]})", BRANCH_PUSH)
+    if len(pos) < 2:
+        block("git push needs an explicit branch", BRANCH_PUSH)
+    refs = []
+    for r in pos[1:]:
+        if r.startswith("+"):
+            block(PUSH_FORCE, BRANCH_PUSH)
+        if r.startswith(":"):
+            block(PUSH_DELETE, BRANCH_PUSH)
+        if "refs/tags/" in r or r == "tag":
+            block(PUSH_TAG, BRANCH_PUSH)
+        if ":" in r:
+            block("git push src:dst refspecs aren't allowed", BRANCH_PUSH)
+        if not LITERAL_REF.match(r) or ".." in r or PH in r:
+            block(f"git push needs a literal branch name, not {r!r}", BRANCH_PUSH)
+        if RELEASE_TAG.match(r):
+            block(f"{PUSH_TAG} ({r} is a release tag name)", BRANCH_PUSH)
+        name = r[len("refs/heads/"):] if r.startswith("refs/heads/") else r
+        if name.startswith("refs/"):
+            block(f"git push of {r} isn't a branch", BRANCH_PUSH)
+        refs.append(name)
+    _PUSHES.append((list(_CDS), list(cdirs), refs))
+
+
+def _push_flag(t):
+    if t in ("-u", "--set-upstream") or ("=" not in t and _long(t, ("set-upstream",), 5)):
+        return
+    if t.startswith("--"):
+        if _long(t, ("tags", "follow-tags")):
+            block(PUSH_TAG, BRANCH_PUSH)
+        if _long(t, ("force", "force-with-lease", "force-if-includes")):
+            block(PUSH_FORCE, BRANCH_PUSH)
+        if _long(t, ("delete",)):
+            block(PUSH_DELETE, BRANCH_PUSH)
+        if _long(t, ("mirror", "all", "branches", "prune")):
+            block(PUSH_MIRROR, BRANCH_PUSH)
+        block(f"git push {t.split('=', 1)[0]} isn't allowed (only -u/--set-upstream)", BRANCH_PUSH)
+    for ch in t[1:]:
+        if ch == "f":
+            block(PUSH_FORCE, BRANCH_PUSH)
+        if ch == "d":
+            block(PUSH_DELETE, BRANCH_PUSH)
+        if ch != "u":
+            block(f"git push -{ch} isn't allowed (only -u/--set-upstream)", BRANCH_PUSH)
+
+
+def _git_out(d, *args):
+    """git output in repo d with GIT_* stripped from the environment, or None on failure."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    try:
+        p = subprocess.run(["git", "-C", str(d), *args], capture_output=True, text=True, timeout=10, env=env)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return p.stdout.strip() if p.returncode == 0 else None
+
+
+def _sibling_repos():
+    """Every git checkout next to this repo (the workspace), for the tag lookup."""
+    root = pathlib.Path(__file__).resolve().parents[2]
+    out = [root]
+    try:
+        out += [p for p in root.parent.iterdir() if p != root and (p / ".git").exists()]
+    except OSError:
+        pass
+    return out
+
+
+def push_dynamic(cwd):
+    """Repo-level checks for the pushes check() allowed. Returns a deny reason or None."""
+    try:
+        for cds, cdirs, refs in _PUSHES:
+            _push_repo_checks(cwd, cds, cdirs, refs)
+    except Block as b:
+        return f"guard-bash: {b}"
+    return None
+
+
+def _push_repo_checks(cwd, cds, cdirs, refs):
+    base = pathlib.Path(cwd or os.getcwd())
+    cands, cur = [base], base
+    for t in cds:  # every cd seen earlier in the command, in case it ran in the same shell
+        if t is None:
+            block("git push after a cd to a computed path can't be checked", BRANCH_PUSH)
+        cur = cur / t
+        cands.append(cur)
+    for c in cdirs:
+        if not LITERAL_REF.match(c.replace(" ", "")) or PH in c:
+            block("git -C with a computed path can't be checked before a push", BRANCH_PUSH)
+        cands = [x / c for x in cands]
+    repos = [d for d in cands if _git_out(d, "rev-parse", "--git-dir") is not None]
+    if not repos:
+        block("git push must run inside a repo (or with -C <repo>)", BRANCH_PUSH)
+    for d in repos:
+        if (_git_out(d, "config", "--bool", "--get", "push.followTags") or "") == "true":
+            block(f"push.followTags is set in {d}, so git push would push tags", BRANCH_PUSH)
+        if _git_out(d, "config", "--get-all", "remote.origin.push"):
+            block(f"remote.origin.push is set in {d}, so git push ignores the named branch", BRANCH_PUSH)
+        if (_git_out(d, "config", "--bool", "--get", "remote.origin.mirror") or "") == "true":
+            block(f"remote.origin.mirror is set in {d}", PUSH_MIRROR)
+        url = _git_out(d, "remote", "get-url", "--push", "origin") or ""
+        if not re.search(r"github\.com[:/]pixel-hallow/", url):
+            block(f"origin's push URL in {d} isn't a pixel-hallow GitHub repo", BRANCH_PUSH)
+    for name in refs:
+        if name in ("HEAD", "@"):
+            for d in repos:
+                if _git_out(d, "symbolic-ref", "-q", "HEAD") is None:
+                    block(f"HEAD is detached in {d}, so git push origin HEAD isn't a branch push", BRANCH_PUSH)
+            continue
+        for d in repos + _sibling_repos():
+            if _git_out(d, "rev-parse", "-q", "--verify", f"refs/tags/{name}") is not None:
+                block(f"{PUSH_TAG} ({name} is a tag)", BRANCH_PUSH)
+        if not any(_git_out(d, "rev-parse", "-q", "--verify", f"refs/heads/{name}") is not None for d in repos):
+            block(f"{name} isn't a local branch", BRANCH_PUSH)
+
+
+def _cd(args, depth):
+    pos = [t for t in args if not t.startswith("-") or t == "-"]
+    t = pos[0] if pos else None
+    ok = t is not None and t != "-" and not t.startswith("~") and "$" not in t and PH not in t
+    _CDS.append(t if ok else None)
 
 
 def _cluster_has(t, chars, value_chars=""):
@@ -638,6 +811,8 @@ HANDLERS = {
     "gh": _gh,
     "eval": _eval,
     "find": _find,
+    "cd": _cd,
+    "pushd": _cd,
 }
 for _sh in ("bash", "sh", "zsh", "dash", "ksh", "fish"):
     HANDLERS[_sh] = _shell
@@ -656,7 +831,7 @@ def main():
         if not isinstance(command, str):
             reason = "guard-bash: the Bash call has no command string, so it is blocked."
         else:
-            reason = check(command)
+            reason = check(command) or push_dynamic(data.get("cwd"))
     except Exception as e:  # fail closed: a crash must not let the command through
         reason = f"guard-bash: internal error ({type(e).__name__}: {e}), so the command is blocked. Report it to the orchestrator."
     if reason:
