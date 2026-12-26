@@ -70,3 +70,34 @@ jobs:
                   | awk -v ex="$excepted" 'BEGIN { split(ex, a, "\n"); for (i in a) x[a[i]] = 1 } !($1 in x)')
           if [ -n "$found" ]; then echo "$found"; exit 1; fi
           echo "no high or critical production advisories outside audit-exceptions.md"
+
+  # Dev dependencies too (ruling 2026-12-24T11:30): the production-only audit missed the Vite dev-server advisory
+  # GHSA-p4f5-76q4-ffq7. Its own job, same dated exceptions file, identical in all four repos (ruling 2026-12-24T22:45).
+  # Exceptions need the owner. Repos without a package-lock.json skip it, as with npm-audit.
+  npm-audit-dev:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: npm audit, dev dependencies included (high and above, minus audit-exceptions.md)
+        if: hashFiles('package-lock.json') != ''
+        run: |
+          set -euo pipefail
+          today=$(date -u +%F) report="$RUNNER_TEMP/audit.json"
+          # Exception rows: | GHSA-… | package | reason | added | re-check by |. Prints the ids.
+          excepted=$({ grep -E '^\| *GHSA-' audit-exceptions.md 2>/dev/null || true; } \
+            | awk -F'|' -v t="$today" '{
+                id = $2; by = $6; gsub(/ /, "", id); gsub(/ /, "", by); print id
+                if (by !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/ || by < t) {
+                  print "audit-exceptions.md: " id " is past or missing its re-check date (" by ")" > "/dev/stderr"; bad = 1
+                }
+              } END { exit bad }')
+          npm audit --json > "$report" || true  # non-zero whenever anything is found
+          jq -e '.vulnerabilities | type == "object"' "$report" > /dev/null \
+            || { echo "npm audit returned no report:"; cat "$report"; exit 1; }
+          found=$(jq -r '[.vulnerabilities[].via[] | objects | select(.severity == "high" or .severity == "critical")
+                          | "\(.url | sub(".*/"; "")) \(.name) \(.severity) \(.title)"] | unique[]' "$report" \
+                  | awk -v ex="$excepted" 'BEGIN { split(ex, a, "\n"); for (i in a) x[a[i]] = 1 } !($1 in x)')
+          if [ -n "$found" ]; then echo "$found"; exit 1; fi
+          echo "no high or critical advisories (dev included) outside audit-exceptions.md"
